@@ -21,7 +21,8 @@ export function ConversationListItem({
   onClick: () => void
 }) {
   const role = useAuthStore((s) => s.user?.role)
-  const canClaim = role != null && role !== 'viewer' && conversation.bucket === 'unassigned'
+  // «Tomar lead»: solo admin/manager; los consultores no ven chats sin dueño (decisión 10/12/2026).
+  const canClaim = (role === 'admin' || role === 'manager') && conversation.bucket === 'unassigned'
   const name = conversation.contactName?.trim() || conversation.contactPhone || 'Sin nombre'
   const preview = conversation.lastMessageDirection === 'out' ? `Tú: ${conversation.lastMessageBody ?? ''}` : conversation.lastMessageBody ?? ''
   const unread = conversation.unreadCount > 0

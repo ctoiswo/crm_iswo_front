@@ -138,6 +138,7 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
     enabled: c.enabled,
     default_owner_id: c.defaultOwnerId,
     security_owner_id: c.securityOwnerId,
+    support_owner_id: c.supportOwnerId,
     assistant_name: c.assistantName,
     business_info: c.businessInfo,
     faq: c.faq,
@@ -270,7 +271,7 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
         </Field>
         <Field
           label="Responsable de seguridad"
-          hint="Recibe en la campana los incidentes: intentos de manipulación, números que superan el límite por minuto y picos de tráfico. Sin elegir, les llegan a los administradores."
+          hint="Recibe en la campana los incidentes: intentos de manipulación, números que superan el límite por minuto, picos de tráfico y acciones que el asistente no pudo completar (como agendar). Sin elegir, les llegan a los administradores."
         >
           <Select
             value={form.security_owner_id ?? NO_OWNER}
@@ -281,6 +282,24 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
             <SelectContent>
               <SelectItem value={NO_OWNER}>Los administradores</SelectItem>
               {staff.filter((u) => ['admin', 'manager'].includes(String(u.role))).map((u) => (
+                <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field
+          label="Responsable de soporte"
+          hint="Cuando un cliente que ya compró reporta un problema, el asistente le pasa el chat a esta persona (aviso en la campana y pendiente en Recordatorios). Sin elegir, le llega al dueño del contacto."
+        >
+          <Select
+            value={form.support_owner_id ?? NO_OWNER}
+            onValueChange={(v) => set('support_owner_id', v === NO_OWNER ? null : v)}
+            disabled={!canEdit}
+          >
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_OWNER}>El dueño del contacto</SelectItem>
+              {staff.map((u) => (
                 <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
               ))}
             </SelectContent>

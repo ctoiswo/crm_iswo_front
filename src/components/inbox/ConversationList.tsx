@@ -77,9 +77,10 @@ export function ConversationList({
           />
         </div>
         <Tabs value={scope} onValueChange={(v) => onScopeChange(v as InboxScope)}>
-          <TabsList className="grid w-full grid-cols-3">
+          {/* «Sin asignar» solo para admin/manager: los consultores no ven chats sin dueño (decisión 10/12/2026). */}
+          <TabsList className={cn('grid w-full', canSeeAll ? 'grid-cols-3' : 'grid-cols-2')}>
             <TabsTrigger value="mine" className="text-xs">Mías</TabsTrigger>
-            <TabsTrigger value="unassigned" className="text-xs">Sin asignar</TabsTrigger>
+            {canSeeAll && <TabsTrigger value="unassigned" className="text-xs">Sin asignar</TabsTrigger>}
             <TabsTrigger value="all" disabled={!canSeeAll} className="text-xs">Todas</TabsTrigger>
           </TabsList>
         </Tabs>

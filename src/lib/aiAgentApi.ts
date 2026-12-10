@@ -46,6 +46,8 @@ export interface AiAgentConfig {
   /** Responsable de seguridad (RFC §16): recibe las alertas de incidentes. */
   securityOwnerId: string | null
   securityOwnerName: string | null
+  supportOwnerId: string | null
+  supportOwnerName: string | null
   /** Chats donde el asistente está en pausa (los atiende un asesor). */
   pausedChats: number
   /** Chats donde un asesor escribió en los últimos 7 días. */
@@ -188,6 +190,8 @@ export function mapConfig(d: Record<string, unknown>): AiAgentConfig {
     defaultOwnerName: d.default_owner_name != null ? String(d.default_owner_name) : null,
     securityOwnerId: d.security_owner_id != null ? String(d.security_owner_id) : null,
     securityOwnerName: d.security_owner_name != null ? String(d.security_owner_name) : null,
+    supportOwnerId: d.support_owner_id != null ? String(d.support_owner_id) : null,
+    supportOwnerName: d.support_owner_name != null ? String(d.support_owner_name) : null,
     pausedChats: Number(d.paused_chats ?? 0),
     humanChats: Number(d.human_chats ?? 0),
     calendar: d.calendar as AiCalendarSettings,
@@ -255,6 +259,7 @@ export type AiAgentInput = {
   enabled: boolean
   default_owner_id: string | null
   security_owner_id: string | null
+  support_owner_id: string | null
   assistant_name: string
   business_info: string
   faq: string
@@ -457,6 +462,7 @@ export const HANDOFF_TYPE_LABELS: Record<string, string> = {
   sin_informacion: 'Sin información',
   agenda: 'Agendar',
   datos_personales: 'Datos personales',
+  soporte: 'Soporte',
   otro: 'Otro',
   promesa: 'Prometió un asesor',
   multimedia: 'Audio o archivo',

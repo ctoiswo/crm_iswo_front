@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,9 @@ import {
   upsertContactInQueryCache,
 } from '@/lib/contactApi'
 import { invalidateContactSegmentMetrics, queryKeys } from '@/lib/queryClient'
+
+/** Campo vacío → null, para que se borre en el servidor (y no se ignore). */
+const blankToNull = (value: string): string | null => value.trim() || null
 
 export interface ContactEditInitialData {
   kind?: ContactKind
@@ -70,8 +73,17 @@ export function ContactEditDialog({
     notes: '',
   })
 
+  // Los datos se cargan una sola vez al abrir. initialData llega como objeto
+  // nuevo cada vez que el panel de atrás se actualiza (p. ej. al volver a la
+  // pestaña); si se recargara, se borraría lo que la persona está escribiendo.
+  const loadedRef = useRef(false)
   useEffect(() => {
-    if (open && initialData) {
+    if (!open) {
+      loadedRef.current = false
+      return
+    }
+    if (initialData && !loadedRef.current) {
+      loadedRef.current = true
       setForm({
         firstName: initialData.firstName ?? '',
         lastName: initialData.lastName ?? '',
@@ -95,26 +107,26 @@ export function ContactEditDialog({
       if (!contactId) throw new Error('Sin contacto seleccionado')
       if (isCompany) {
         return updateContact(contactId, {
-          company: form.company || undefined,
-          email: form.email || undefined,
+          company: blankToNull(form.company),
+          email: blankToNull(form.email),
           phone_e164: form.phone || undefined,
-          document_id: form.documentId || undefined,
-          city: form.city || undefined,
-          country: form.country || undefined,
-          notes: form.notes || undefined,
+          document_id: blankToNull(form.documentId),
+          city: blankToNull(form.city),
+          country: blankToNull(form.country),
+          notes: blankToNull(form.notes),
         })
       }
       return updateContact(contactId, {
-        first_name: form.firstName || undefined,
-        last_name: form.lastName || undefined,
-        email: form.email || undefined,
+        first_name: blankToNull(form.firstName),
+        last_name: blankToNull(form.lastName),
+        email: blankToNull(form.email),
         phone_e164: form.phone || undefined,
-        company: form.company || undefined,
-        position: form.position || undefined,
-        document_id: form.documentId || undefined,
-        city: form.city || undefined,
-        country: form.country || undefined,
-        notes: form.notes || undefined,
+        company: blankToNull(form.company),
+        position: blankToNull(form.position),
+        document_id: blankToNull(form.documentId),
+        city: blankToNull(form.city),
+        country: blankToNull(form.country),
+        notes: blankToNull(form.notes),
       })
     },
     onSuccess: async (updated) => {

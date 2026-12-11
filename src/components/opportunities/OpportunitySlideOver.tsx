@@ -54,6 +54,7 @@ import {
   formatStatusLabel,
 } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -98,6 +99,7 @@ export function OpportunitySlideOver({
   const [editContactOpen, setEditContactOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editingNotes, setEditingNotes] = useState(false)
+  const editingNotesRef = useRef(false)
   const [aiResult, setAiResult] = useState<TemperatureAiResult | null>(null)
   const [autoClassifying, setAutoClassifying] = useState(false)
   const autoClassifySinceRef = useRef<string | null>(null)
@@ -157,7 +159,8 @@ export function OpportunitySlideOver({
   })
 
   useEffect(() => {
-    setNotesValue(opportunity?.notes ?? '')
+    // Mientras se editan las notas no se pisa lo escrito con lo que llega del servidor.
+    if (!editingNotesRef.current) setNotesValue(opportunity?.notes ?? '')
     setValueInput(String(opportunity?.estimated_value ?? 0))
     setAiResult(null)
     setAutoClassifying(false)
@@ -166,8 +169,31 @@ export function OpportunitySlideOver({
   }, [opportunity?.id, opportunity?.notes, opportunity?.estimated_value, open])
 
   useEffect(() => {
+    editingNotesRef.current = editingNotes
     if (editingNotes) notesRef.current?.focus()
   }, [editingNotes])
+
+  // Al cambiar de oportunidad o cerrar el panel se sale de la edición de notas.
+  useEffect(() => {
+    setEditingNotes(false)
+    editingNotesRef.current = false
+    setNotesValue(opportunity?.notes ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opportunity?.id, open])
+
+  const notesDirty = editingNotes && notesValue !== (opportunity?.notes ?? '')
+
+  const cancelNotes = () => {
+    setNotesValue(opportunity?.notes ?? '')
+    setEditingNotes(false)
+  }
+
+  // Cerrar el panel con notas sin guardar pide confirmación.
+  const requestClose = () => {
+    if (notesDirty && !window.confirm('Tienes notas sin guardar. ¿Cerrar sin guardarlas?')) return
+    setConfirmDelete(false)
+    onOpenChange(false)
+  }
 
   // Fetch activity logs
   const {
@@ -369,6 +395,13 @@ export function OpportunitySlideOver({
     },
   })
 
+  // Guarda las notas y sale de la edición solo si el servidor las aceptó
+  // (si falla, lo escrito sigue en pantalla para reintentar).
+  const saveNotes = () => {
+    if (!notesDirty) return
+    updateMutation.mutate({ notes: notesValue }, { onSuccess: () => setEditingNotes(false) })
+  }
+
   const deleteMutation = useMutation({
     mutationFn: async () => {
       await api.delete(`/opportunities/${opportunity?.id}`)
@@ -511,7 +544,7 @@ export function OpportunitySlideOver({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/50"
-            onClick={() => { onOpenChange(false); setConfirmDelete(false) }}
+            onClick={requestClose}
           />
 
           {/* Panel */}
@@ -585,7 +618,8 @@ export function OpportunitySlideOver({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => onOpenChange(false)}
+                  onClick={requestClose}
+                  aria-label="Cerrar"
                 >
                   <X className="size-4" />
                 </Button>
@@ -868,26 +902,47 @@ export function OpportunitySlideOver({
                         )}
                       </div>
                       {editingNotes ? (
-                        <textarea
-                          ref={notesRef}
-                          value={notesValue}
-                          onChange={(e) => setNotesValue(e.target.value)}
-                          onBlur={() => {
-                            setEditingNotes(false)
-                            if (notesValue !== (opportunity.notes ?? '')) {
-                              updateMutation.mutate({ notes: notesValue })
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              setNotesValue(opportunity.notes ?? '')
-                              setEditingNotes(false)
-                            }
-                          }}
-                          rows={4}
-                          placeholder="Añadir notas..."
-                          className="w-full text-sm rounded-md border border-input bg-background px-3 py-2 shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
-                        />
+                        <div className="space-y-2">
+                          <textarea
+                            ref={notesRef}
+                            value={notesValue}
+                            onChange={(e) => setNotesValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.stopPropagation()
+                                cancelNotes()
+                              }
+                              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && notesDirty) {
+                                e.preventDefault()
+                                saveNotes()
+                              }
+                            }}
+                            rows={4}
+                            placeholder="Añadir notas..."
+                            aria-label="Notas"
+                            className="w-full text-sm rounded-md border border-input bg-background px-3 py-2 shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={cancelNotes}
+                              disabled={updateMutation.isPending}
+                            >
+                              Cancelar
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={saveNotes}
+                              disabled={!notesDirty || updateMutation.isPending}
+                            >
+                              {updateMutation.isPending && <Spinner className="mr-2 size-3.5" />}
+                              Guardar notas
+                            </Button>
+                          </div>
+                        </div>
                       ) : (
                         <p
                           className={cn(

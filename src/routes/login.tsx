@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { redirectIfAuthenticated } from '@/lib/authGuards'
+import { redirectIfAuthenticated, safeReturnPath } from '@/lib/authGuards'
 import { waitForAuthBootstrap } from '@/lib/authSession'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -52,6 +52,8 @@ const loginSchema = z.object({
 
 const loginSearchSchema = z.object({
   tenant: z.string().optional(),
+  /** Pantalla a la que volver después de entrar (se valida con safeReturnPath). */
+  redirect: z.string().optional(),
 })
 
 type LoginForm = z.infer<typeof loginSchema>
@@ -79,16 +81,16 @@ type SessionMeta = {
 
 export const Route = createFileRoute('/login')({
   validateSearch: loginSearchSchema,
-  beforeLoad: async () => {
+  beforeLoad: async ({ search }) => {
     await waitForAuthBootstrap()
-    redirectIfAuthenticated()
+    redirectIfAuthenticated(safeReturnPath(search.redirect) ?? '/')
   },
   component: LoginPage,
 })
 
 function LoginPage() {
   const router = useRouter()
-  const { tenant: tenantFromUrl } = Route.useSearch()
+  const { tenant: tenantFromUrl, redirect: returnTo } = Route.useSearch()
   const [showPassword, setShowPassword] = useState(false)
   const [ambiguousTenants, setAmbiguousTenants] = useState<TenantLoginOption[]>([])
   const [forceTenantPicker, setForceTenantPicker] = useState(false)
@@ -151,7 +153,7 @@ function LoginPage() {
       })
       toast.success(`Bienvenido, ${data.user.name}`)
       void router.navigate({
-        to: isPlatformTenant(data.tenant) ? PLATFORM_HOME : '/',
+        to: isPlatformTenant(data.tenant) ? PLATFORM_HOME : (safeReturnPath(returnTo) ?? '/'),
         replace: true,
       })
       if (data.tenantSlug) {

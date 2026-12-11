@@ -10,7 +10,7 @@ import api from '@/lib/api'
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ location }) => {
     await waitForAuthBootstrap()
-    requireAuth()
+    requireAuth(location.href)
     enforcePlatformRouteAccess(location.pathname)
     // Precarga pipelines para que el dashboard no dispare queries dos veces:
     // sin esto, activePipelineId arranca como undefined y todas las queries

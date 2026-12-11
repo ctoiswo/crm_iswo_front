@@ -8,9 +8,22 @@ export function currentAuth() {
   return useAuthStore.getState()
 }
 
-export function requireAuth() {
+/**
+ * Ruta interna segura para volver tras el login (evita redirecciones abiertas
+ * a otros dominios como `//evil.com` y bucles hacia /login).
+ */
+export function safeReturnPath(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const path = value.trim()
+  if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return undefined
+  if (path === '/' || path.startsWith('/login')) return undefined
+  return path
+}
+
+/** Sin sesión → /login, recordando la pantalla para volver a ella al entrar. */
+export function requireAuth(returnTo?: string) {
   if (!currentAuth().isAuthenticated) {
-    throw redirect({ to: '/login' })
+    throw redirect({ to: '/login', search: { redirect: safeReturnPath(returnTo) } })
   }
 }
 

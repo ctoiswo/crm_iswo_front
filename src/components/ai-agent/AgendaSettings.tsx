@@ -49,6 +49,7 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
   useEffect(() => {
     setForm(config.calendar)
   }, [config.calendar])
+  const meetPerAppointment = form.meet_per_appointment !== false
   const set = <K extends keyof AiCalendarSettings>(k: K, v: AiCalendarSettings[K]) => setForm((f) => ({ ...f, [k]: v }))
   const dirty = JSON.stringify(form) !== JSON.stringify(config.calendar)
 
@@ -203,8 +204,25 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
           </div>
         </div>
 
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>
+            <span className="font-medium">Enlace de Google Meet propio para cada cita</span>
+            <span className="block text-xs text-muted-foreground">
+              Al agendar se crea una reunión de Meet nueva; el cliente recibe su enlace por WhatsApp en la confirmación
+              y en los recordatorios.
+            </span>
+          </span>
+          <Switch
+            checked={meetPerAppointment}
+            onCheckedChange={(v) => set('meet_per_appointment', v)}
+            disabled={!canEdit}
+          />
+        </label>
+
         <div className="space-y-1.5">
-          <Label htmlFor="location">Lugar o enlace de la reunión (opcional)</Label>
+          <Label htmlFor="location">
+            {meetPerAppointment ? 'Lugar o enlace de respaldo (opcional)' : 'Lugar o enlace de la reunión (opcional)'}
+          </Label>
           <Input
             id="location"
             value={form.location}
@@ -212,6 +230,11 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
             placeholder="Ej: https://meet.google.com/abc-defg-hij o Calle 00 # 00-00, Bogotá"
             disabled={!canEdit}
           />
+          {meetPerAppointment && (
+            <p className="text-xs text-muted-foreground">
+              Se usa solo si Google no pudo crear el Meet de la cita.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Para que la oportunidad avance sola al agendar, en Ajustes → Pipelines elige en la etapa el avance
             automático «Se agendó una reunión».
@@ -242,12 +265,26 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
               Conexión correcta: el asistente ve los horarios libres y puede crear citas. Próximos horarios libres:
             </p>
             <ul className="mt-1 list-disc pl-5 text-muted-foreground">
-              {testMutation.data.length === 0 ? (
+              {testMutation.data.slots.length === 0 ? (
                 <li>No hay horarios libres en el rango configurado.</li>
               ) : (
-                testMutation.data.map((s) => <li key={s.startsAt}>{s.label}</li>)
+                testMutation.data.slots.map((s) => <li key={s.startsAt}>{s.label}</li>)
               )}
             </ul>
+            {testMutation.data.meetEnabled &&
+              (testMutation.data.meetOk ? (
+                <p className="mt-2 font-medium text-emerald-700 dark:text-emerald-300">
+                  Google Meet: cada cita tendrá su propio enlace.
+                </p>
+              ) : (
+                <p className="mt-2 flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    Las citas se crean, pero sin enlace de Meet propio (se enviará el lugar o enlace de respaldo).{' '}
+                    {testMutation.data.meetError}
+                  </span>
+                </p>
+              ))}
           </div>
         )}
       </CardContent>
@@ -339,6 +376,16 @@ export function UpcomingAppointments({ canCancel }: { canCancel: boolean }) {
                     {a.ownerName ? ` · ${a.ownerName}` : ''}
                     {a.notes ? ` · ${a.notes}` : ''}
                   </p>
+                  {a.meetingUrl && (
+                    <a
+                      href={a.meetingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block truncate text-xs text-primary hover:underline"
+                    >
+                      {a.meetingUrl}
+                    </a>
+                  )}
                   <div className="flex flex-wrap gap-1">
                     {a.confirmedAt ? (
                       <Badge className="border-0 bg-emerald-500/15 text-[10px] text-emerald-700 dark:text-emerald-300">Confirmó</Badge>

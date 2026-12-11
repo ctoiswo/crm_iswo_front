@@ -29,6 +29,7 @@ import { QuickAddOpportunity } from '@/components/opportunities/QuickAddOpportun
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { DashboardDateLine } from '@/components/dashboard/DashboardKpiStrip'
 import { DashboardSection } from '@/components/dashboard/DashboardSection'
+import { DashboardSectionNav, type DashboardNavItem } from '@/components/dashboard/DashboardSectionNav'
 import { AppPageShell } from '@/components/layout/AppPageShell'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { useAuthStore } from '@/stores/auth'
@@ -146,6 +147,14 @@ function DashboardPage() {
     is_default: p.is_default,
   }))
 
+  // Botones de la barra superior: solo las secciones que se muestran.
+  const navItems: DashboardNavItem[] = [
+    hasOpportunities && { id: 'ruta-del-dia', label: 'Ruta del día', icon: Sparkles },
+    hasPipeline && { id: 'pipeline', label: 'Pipeline', icon: TrendingUp },
+    hasOpportunities && showBant && { id: 'bant', label: 'BANT', icon: BarChart2 },
+    (hasReminders || hasOpportunities) && { id: 'seguimiento', label: 'Seguimiento', icon: CalendarDays },
+  ].filter((item): item is DashboardNavItem => Boolean(item))
+
   const activePipelineName =
     pipelineOptions.find((p) => p.id === activePipelineId)?.name ?? 'Pipeline'
 
@@ -171,8 +180,10 @@ function DashboardPage() {
         </Button>
       </PageHeader>
 
+      <DashboardSectionNav items={navItems} />
+
       {hasOpportunities && (
-      <DashboardSection title="Ruta del día" icon={Sparkles} accent="brand">
+      <DashboardSection id="ruta-del-dia" title="Ruta del día" icon={Sparkles} accent="brand">
         <DailyBriefing
           data={briefing}
           userName={user?.name}
@@ -185,6 +196,7 @@ function DashboardPage() {
 
       {hasPipeline && (
       <DashboardSection
+        id="pipeline"
         title="Pipeline"
         subtitle={pipelines.length > 1 ? activePipelineName : undefined}
         icon={TrendingUp}
@@ -215,7 +227,7 @@ function DashboardPage() {
       )}
 
       {hasOpportunities && showBant && (
-      <DashboardSection title="Distribución BANT" icon={BarChart2} accent="brand">
+      <DashboardSection id="bant" title="Distribución BANT" icon={BarChart2} accent="brand">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <BantDistribution
             data={bantQ.data}
@@ -239,7 +251,7 @@ function DashboardPage() {
       )}
 
       {(hasReminders || hasOpportunities) && (
-      <DashboardSection title="Seguimiento comercial" icon={CalendarDays} accent="sky">
+      <DashboardSection id="seguimiento" title="Seguimiento comercial" icon={CalendarDays} accent="sky">
         <div className="space-y-6">
           {hasReminders && (
             <RemindersDashboardCard briefing={briefing} isLoading={briefingPending} />

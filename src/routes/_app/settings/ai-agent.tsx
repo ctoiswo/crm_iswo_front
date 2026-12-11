@@ -148,6 +148,9 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
     handoff_rules: c.handoffRules,
     privacy_notice: c.privacyNotice,
     consent_required: c.consentRequired,
+    welcome_message: c.welcomeMessage,
+    welcome_enabled: c.welcomeEnabled,
+    welcome_consent: c.welcomeConsent,
     pilot_numbers: c.pilotNumbers,
     limits: c.limits,
   })
@@ -472,6 +475,8 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
             </Field>
           )}
         </div>
+
+        <WelcomeSettings form={form} set={set} canEdit={canEdit} />
 
         {canEdit && dirty && (
           <Field
@@ -1127,5 +1132,70 @@ function VersionsCard() {
         </DialogContent>
       </Dialog>
     </Card>
+  )
+}
+
+const POLICY_LINK = /https?:\/\/\S+/
+
+/**
+ * Bienvenida fija (p. ej. la plantilla comercial de la empresa): el sistema la
+ * envía tal cual, sin IA, como primera respuesta a un contacto al que nunca se
+ * le ha escrito. Si responde con sus datos, puede contar como autorización.
+ */
+function WelcomeSettings({
+  form,
+  set,
+  canEdit,
+}: {
+  form: AiAgentInput
+  set: <K extends keyof AiAgentInput>(key: K, value: AiAgentInput[K]) => void
+  canEdit: boolean
+}) {
+  const hasLink = POLICY_LINK.test(form.welcome_message)
+  const consentByWelcome = form.consent_required && form.welcome_consent
+  return (
+    <div className="space-y-3 rounded-md border p-3">
+      <label className="flex items-start gap-2 text-sm font-medium">
+        <Checkbox
+          checked={form.welcome_enabled}
+          onCheckedChange={(v) => set('welcome_enabled', v === true)}
+          disabled={!canEdit}
+          className="mt-0.5"
+        />
+        <span>Enviar un mensaje de bienvenida fijo al primer mensaje de un contacto nuevo</span>
+      </label>
+      <Field
+        label="Mensaje de bienvenida"
+        hint="Se envía tal cual, con sus emojis y negritas (*texto*), a quien escribe por primera vez y nunca ha recibido un mensaje nuestro. Si su primer mensaje trae una pregunta, el asistente la responde en un segundo mensaje corto. Debe decir que es el asistente virtual."
+      >
+        <Textarea
+          value={form.welcome_message}
+          onChange={(e) => set('welcome_message', e.target.value)}
+          rows={12}
+          maxLength={4096}
+          disabled={!canEdit}
+          placeholder={'☀️ Excelente día, te saluda el asistente virtual de…\n\nPor favor compárteme los siguientes datos:\n👤 Nombre:\n💼 Cargo:\n🏢 Empresa:\n\n🔒 Al enviarnos tus datos autorizas su tratamiento según nuestra política: https://…'}
+        />
+      </Field>
+      {form.consent_required && (
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={form.welcome_consent}
+            onCheckedChange={(v) => set('welcome_consent', v === true)}
+            disabled={!canEdit}
+            className="mt-0.5"
+          />
+          <span>
+            Si responde enviando sus datos, cuenta como su autorización (conducta inequívoca, Decreto 1377 de 2013,
+            art. 7). Queda registrada en el contacto y en Auditoría con el texto de la bienvenida.
+          </span>
+        </label>
+      )}
+      {form.welcome_enabled && consentByWelcome && !hasLink && (
+        <p className="text-xs text-destructive">
+          Para que cuente como autorización, la bienvenida debe incluir el enlace a la política de tratamiento de datos.
+        </p>
+      )}
+    </div>
   )
 }

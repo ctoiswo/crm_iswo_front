@@ -1280,10 +1280,10 @@ function ContactsPage() {
           open={mergeOpen}
           onOpenChange={setMergeOpen}
           contactIds={Array.from(selectedIds)}
-          onMerged={(survivor) => {
+          onMerged={(result) => {
             setMergeOpen(false)
             setSelectedIds(new Set())
-            void navigate({ search: (prev) => ({ ...prev, selected: survivor.id }) })
+            void navigate({ search: (prev) => ({ ...prev, selected: result.principal.id }) })
           }}
         />
       )}

@@ -221,7 +221,7 @@ function DuplicatesPage() {
 
   const mergeMutation = useMutation({
     mutationFn: mergeDuplicateFlag,
-    onSuccess: () => { invalidate(); toast.success('Duplicados fusionados: queda una sola oportunidad y un solo contacto'); setMergeConfirmFlag(null) },
+    onSuccess: () => { invalidate(); toast.success('Duplicados fusionados: queda una sola oportunidad con todos sus contactos'); setMergeConfirmFlag(null) },
     onError: (err: unknown) => toast.error(formatRailsError(err, 'No se pudo fusionar')),
   })
 
@@ -595,9 +595,9 @@ function DuplicatesPage() {
               {bulkConfirm === 'all' ? `¿Fusionar los ${pendingTotal} duplicados pendientes?` : `¿Fusionar ${selectedIds.size} duplicado(s)?`}
             </DialogTitle>
             <DialogDescription>
-              En cada alerta, la oportunidad detectada se consolida en la existente y, si son contactos distintos, se
-              unen en uno solo con sus datos, conversaciones y todos sus orígenes. Las que ya no aplican (oportunidad
-              cerrada o ya fusionada) se omiten. Esta acción no se puede deshacer desde aquí.
+              En cada alerta, la oportunidad detectada se consolida en la existente. Si son contactos distintos,
+              ninguno se elimina: el de la detectada queda en «Otros contactos» de la existente, con sus datos. Las que
+              ya no aplican (oportunidad cerrada o ya fusionada) se omiten.
               {bulkConfirm === 'all' && pendingTotal > 500 ? ' Se fusionan hasta 500 por vez: repite para el resto.' : ''}
             </DialogDescription>
           </DialogHeader>
@@ -620,9 +620,9 @@ function DuplicatesPage() {
             <DialogDescription>
               Se consolidará la oportunidad #{mergeConfirmFlag?.opportunityNew?.id} en la existente #
               {mergeConfirmFlag?.opportunityExisting?.id} (responsable:{' '}
-              {mergeConfirmFlag?.opportunityExisting?.owner_name ?? '—'}). Si son contactos distintos, también se
-              unen en uno solo: se conservan sus datos, conversaciones y todos sus orígenes (landing, importación,
-              WhatsApp…). Esta acción no se puede deshacer desde aquí.
+              {mergeConfirmFlag?.opportunityExisting?.owner_name ?? '—'}). Si son contactos distintos, ninguno se elimina:
+              el de la oportunidad detectada queda en «Otros contactos» de la existente, con sus datos y
+              conversaciones.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

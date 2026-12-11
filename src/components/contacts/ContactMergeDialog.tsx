@@ -15,6 +15,7 @@ import {
   fetchContactDetail,
   getCompanyLabel,
   mergeContacts,
+  type ContactMergeResult,
   type ContactSummary,
 } from '@/lib/contactApi'
 import { formatRailsError } from '@/lib/api'
@@ -28,16 +29,15 @@ interface ContactMergeDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   contactIds: string[]
-  onMerged: (survivor: ContactSummary) => void
+  onMerged: (result: ContactMergeResult) => void
 }
 
 const shown = (v?: string) => (v && v !== '-' ? v : null)
 
 /**
- * Fusionar contactos seleccionados en /contacts (admin/manager): se elige cuál
- * queda como principal y los demás le pasan todo. Lo que choca con un dato
- * distinto del principal (otro correo, celular…) se guarda en su ficha en
- * «Otros datos (de contactos fusionados)».
+ * Fusionar contactos seleccionados en /contacts (admin/manager): las
+ * oportunidades abiertas quedan en una sola, con el principal elegido y los
+ * demás como «otros contactos». Ningún contacto se elimina ni se modifica.
  */
 export function ContactMergeDialog({ open, onOpenChange, contactIds, onMerged }: ContactMergeDialogProps) {
   const queryClient = useQueryClient()
@@ -79,7 +79,7 @@ export function ContactMergeDialog({ open, onOpenChange, contactIds, onMerged }:
   const mutation = useMutation({
     mutationFn: () => mergeContacts(survivorId!, contactIds),
     onSuccess: async (merged) => {
-      toast.success(`${others} contacto(s) fusionado(s) en «${merged.fullName}»`)
+      toast.success(`Listo: una oportunidad con «${merged.principal.fullName}» y ${others} contacto(s) más`)
       contactIds.forEach((id) => queryClient.removeQueries({ queryKey: queryKeys.contacts.detail(id) }))
       await invalidateContactsQueries(queryClient)
       void queryClient.invalidateQueries({ queryKey: queryKeys.opportunities.all })
@@ -101,8 +101,8 @@ export function ContactMergeDialog({ open, onOpenChange, contactIds, onMerged }:
             Fusionar {contactIds.length} contactos
           </DialogTitle>
           <DialogDescription>
-            Elige cuál queda como contacto principal. Los demás le pasan sus oportunidades, conversaciones
-            de WhatsApp, citas, campañas, notas y orígenes, y quedan archivados.
+            Las oportunidades quedan en una sola y todos los contactos se conservan con sus datos. Elige cuál
+            es el contacto principal.
           </DialogDescription>
         </DialogHeader>
 
@@ -164,13 +164,18 @@ export function ContactMergeDialog({ open, onOpenChange, contactIds, onMerged }:
 
         {survivor && !tooMany && !loading && !failed && (
           <ul className="list-disc space-y-1 rounded-lg bg-muted/40 py-3 pl-8 pr-3 text-xs text-muted-foreground">
-            <li>«{survivor.fullName}» conserva sus datos; los vacíos se completan con los de los demás.</li>
             <li>
-              Si otro tiene un dato distinto (otro correo, celular, cédula, empresa…), no se pierde: queda en
-              la ficha en «Otros datos (de contactos fusionados)».
+              <strong>Ningún contacto se elimina ni se modifica:</strong> cada uno conserva su nombre, cargo,
+              correo, teléfono e identificación.
             </li>
-            <li>Se respetan las bajas de WhatsApp y de correo de cualquiera de ellos.</li>
-            <li>No se puede deshacer desde el CRM; queda registrado en Auditoría.</li>
+            <li>
+              Las oportunidades abiertas quedan en una sola, con «{survivor.fullName}» como contacto principal y
+              los demás en «Otros contactos».
+            </li>
+            <li>Las oportunidades ganadas o perdidas y los chats de cada contacto siguen siendo suyos.</li>
+            <li>
+              Se puede deshacer desde la oportunidad («Quitar» un contacto); queda registrado en Auditoría.
+            </li>
           </ul>
         )}
 

@@ -366,9 +366,28 @@ export async function bulkDeleteContacts(ids: string[]): Promise<{ deleted: numb
  * oportunidades, mensajes, citas y campañas; lo que choca con un dato distinto
  * queda en `mergedData` del principal. Devuelve el contacto resultante.
  */
-export async function mergeContacts(survivorId: string, ids: string[]): Promise<ContactSummary> {
+export interface ContactMergeResult {
+  principal: ContactSummary
+  /** Oportunidad que quedó con todos los contactos. */
+  opportunityId: string | null
+  mergedOpportunities: number
+}
+
+/**
+ * Fusiona sin eliminar contactos: las oportunidades abiertas quedan en una sola
+ * con `survivorId` como principal y los demás como «otros contactos».
+ */
+export async function mergeContacts(survivorId: string, ids: string[]): Promise<ContactMergeResult> {
   const response = await api.post('/contacts/merge', { survivor_id: survivorId, ids })
-  return mapContactResource((response.data as { data: JsonApiResource }).data)
+  const body = response.data as {
+    data: JsonApiResource
+    meta?: { opportunity_id?: string; merged_opportunity_ids?: string[] }
+  }
+  return {
+    principal: mapContactResource(body.data),
+    opportunityId: body.meta?.opportunity_id ?? null,
+    mergedOpportunities: body.meta?.merged_opportunity_ids?.length ?? 0,
+  }
 }
 
 /** `skippedOptedOut`: contactos que dijeron "No" — el backend no los reactiva. */

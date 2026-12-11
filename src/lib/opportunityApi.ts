@@ -301,11 +301,54 @@ export function mapOpportunityResource(resource: JsonApiResource, included: Json
       ? (a.custom_fields as Record<string, unknown>)
       : undefined,
     ai_profile: mapOpportunityAiProfile(a.ai_profile),
+    other_contacts: mapOtherContacts(a.other_contacts),
     from_network: a.from_network === true,
     network_read_only: a.network_read_only === true,
     created_at: String(a.created_at ?? ''),
     updated_at: String(a.updated_at ?? ''),
   }
+}
+
+export function mapOtherContacts(raw: unknown): import('@/types').OpportunityOtherContact[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  return raw.map((c: Record<string, unknown>) => ({
+    id: String(c.id ?? ''),
+    name: str(c.name) ?? 'Sin nombre',
+    jobTitle: str(c.job_title),
+    companyName: str(c.company_name),
+    email: str(c.email),
+    phone: str(c.phone),
+    documentId: str(c.document_id),
+    city: str(c.city),
+    origin: String(c.origin ?? 'manual'),
+  }))
+}
+
+async function opportunityContactsCall(
+  method: 'post' | 'delete',
+  url: string,
+  body?: Record<string, unknown>,
+): Promise<Opportunity> {
+  const response = method === 'post' ? await api.post(url, body ?? {}) : await api.delete(url)
+  const row = jsonApiPrimaryOne(response.data)
+  if (!row?.id) throw new Error('Oportunidad no encontrada')
+  return mapOpportunityResource(row, (response.data as { included?: JsonApiResource[] }).included ?? [])
+}
+
+/** Agrega otro contacto (existente) a la oportunidad. */
+export function addOpportunityContact(opportunityId: string, contactId: string): Promise<Opportunity> {
+  return opportunityContactsCall('post', `/opportunities/${opportunityId}/contacts`, { contact_id: contactId })
+}
+
+/** Lo quita de la oportunidad (el contacto sigue en el CRM). */
+export function removeOpportunityContact(opportunityId: string, contactId: string): Promise<Opportunity> {
+  return opportunityContactsCall('delete', `/opportunities/${opportunityId}/contacts/${contactId}`)
+}
+
+/** Lo vuelve contacto principal; el anterior queda como otro contacto. */
+export function makeOpportunityContactPrimary(opportunityId: string, contactId: string): Promise<Opportunity> {
+  return opportunityContactsCall('post', `/opportunities/${opportunityId}/contacts/${contactId}/make_primary`)
 }
 
 export function mapOpportunityAiProfile(raw: unknown): import('@/types').OpportunityAiProfile | undefined {

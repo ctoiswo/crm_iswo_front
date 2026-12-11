@@ -297,17 +297,18 @@ export async function fetchContactDetail(id: string): Promise<ContactSummary> {
   return mapContactResource(one)
 }
 
+/** null borra el dato; undefined lo deja como está. */
 export type ContactUpdatePayload = {
-  first_name?: string
-  last_name?: string
-  email?: string
+  first_name?: string | null
+  last_name?: string | null
+  email?: string | null
   phone_e164?: string
-  company?: string
-  position?: string
-  document_id?: string
-  city?: string
-  country?: string
-  notes?: string
+  company?: string | null
+  position?: string | null
+  document_id?: string | null
+  city?: string | null
+  country?: string | null
+  notes?: string | null
   owner_user_id?: string
 }
 

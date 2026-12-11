@@ -167,6 +167,8 @@ export interface AiCalendarSettings {
   min_notice_hours: number
   max_days_ahead: number
   location: string
+  /** Cada cita con su propio enlace de Google Meet (location queda de respaldo). */
+  meet_per_appointment: boolean
 }
 
 export function mapConfig(d: Record<string, unknown>): AiAgentConfig {
@@ -710,12 +712,27 @@ export function failedToolErrors(calls: AiToolCall[]): string[] {
   return calls.filter((c) => c.failed && c.error).map((c) => `${toolCallLabel(c)}: ${c.error}`)
 }
 
-export async function testCalendar(): Promise<{ label: string; startsAt: string }[]> {
+export interface CalendarTestResult {
+  slots: { label: string; startsAt: string }[]
+  /** Meet por cita activado en la agenda. */
+  meetEnabled: boolean
+  /** Google creó el enlace de Meet de prueba. */
+  meetOk: boolean
+  meetError: string | null
+}
+
+export async function testCalendar(): Promise<CalendarTestResult> {
   const res = await api.post('/ai_agent/calendar_test')
-  return ((res.data.data?.slots ?? []) as { label: string; starts_at: string }[]).map((s) => ({
-    label: s.label,
-    startsAt: s.starts_at,
-  }))
+  const d = res.data.data ?? {}
+  return {
+    slots: ((d.slots ?? []) as { label: string; starts_at: string }[]).map((s) => ({
+      label: s.label,
+      startsAt: s.starts_at,
+    })),
+    meetEnabled: d.meet_per_appointment === true,
+    meetOk: d.meet_ok === true,
+    meetError: d.meet_error != null ? String(d.meet_error) : null,
+  }
 }
 
 export interface AppointmentRow {
@@ -727,6 +744,8 @@ export interface AppointmentRow {
   ownerName: string | null
   notes: string | null
   confirmedAt: string | null
+  /** Enlace de Google Meet propio de la cita (si Google lo creó). */
+  meetingUrl: string | null
   /** Recordatorios enviados al cliente (horas antes). */
   remindersSent: number[]
 }
@@ -741,6 +760,7 @@ function mapAppointment(a: Record<string, unknown>): AppointmentRow {
     ownerName: a.owner_name != null ? String(a.owner_name) : null,
     notes: a.notes != null ? String(a.notes) : null,
     confirmedAt: a.confirmed_at != null ? String(a.confirmed_at) : null,
+    meetingUrl: a.meeting_url ? String(a.meeting_url) : null,
     remindersSent: Array.isArray(a.reminders_sent) ? (a.reminders_sent as number[]) : [],
   }
 }

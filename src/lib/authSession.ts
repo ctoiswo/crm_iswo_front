@@ -301,8 +301,10 @@ async function runBootstrapAuth(): Promise<boolean> {
 
 /** Espera el bootstrap en curso (rutas protegidas / redirect si ya hay sesión). */
 export function waitForAuthBootstrap(): Promise<boolean> {
-  if (bootstrapPromise) return bootstrapPromise
-  return Promise.resolve(useAuthStore.getState().isAuthenticated)
+  // Al recargar, el router evalúa las rutas antes del useEffect de <App>: si aún
+  // no arrancó, se arranca aquí. Antes devolvía «sin sesión», mandaba a /login
+  // y de ahí al inicio, y se perdía la pantalla en la que estaba el usuario.
+  return bootstrapAuth()
 }
 
 /** Restaura sesión al cargar la app si hay cookie de refresh válida. */

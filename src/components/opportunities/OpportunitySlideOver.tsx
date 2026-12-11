@@ -70,6 +70,7 @@ import { ActivityLog } from './ActivityLog'
 import { RemindersTab } from './RemindersTab'
 import { WhatsAppThread, type ThreadMessage } from './WhatsAppThread'
 import { OpportunityLeadSummary } from './OpportunityLeadSummary'
+import { OpportunityOtherContacts } from './OpportunityOtherContacts'
 import { OpportunityOwnershipBadge } from './OpportunityOwnershipBadge'
 import {
   ContactEditDialog,
@@ -688,6 +689,8 @@ export function OpportunitySlideOver({
                         )
                       }
                     />
+
+                    <OpportunityOtherContacts opportunity={opportunity} canEdit={canEditBusiness} />
 
                     <Separator />
 

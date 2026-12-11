@@ -58,6 +58,20 @@ export interface OpportunityAiProfile {
   campaign: { name: string; url?: string; adId?: string } | null
 }
 
+/** Otro contacto de la oportunidad, además del principal (con sus datos). */
+export interface OpportunityOtherContact {
+  id: string
+  name: string
+  jobTitle: string | null
+  companyName: string | null
+  email: string | null
+  phone: string | null
+  documentId: string | null
+  city: string | null
+  /** manual | merge (fusión) | restore (recuperado de una fusión anterior) */
+  origin: string
+}
+
 export interface Opportunity {
   id: string
   title?: string
@@ -93,6 +107,8 @@ export interface Opportunity {
   custom_fields?: Record<string, unknown>
   /** Lo que sabe el asistente IA del lead (RFC §11); solo en el detalle. */
   ai_profile?: OpportunityAiProfile
+  /** Otros contactos además del principal; solo en el detalle. */
+  other_contacts?: OpportunityOtherContact[]
   from_network?: boolean
   /** RFC §6.3 — consultor: solo lectura en opps de la red */
   network_read_only?: boolean

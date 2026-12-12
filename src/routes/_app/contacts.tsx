@@ -89,6 +89,7 @@ import {
 } from '@/lib/contactApi'
 import { jsonApiPrimaryList, mapPipelineResource, mapUserResource } from '@/lib/opportunityApi'
 import { getAuthQueryScope, invalidateContactsQueries, queryKeys } from '@/lib/queryClient'
+import { idSearchParam } from '@/lib/searchParams'
 import { tenantHasModule } from '@/lib/tenantModules'
 import {
   Select,
@@ -103,8 +104,8 @@ import {
 import type { Pipeline } from '@/types'
 
 const contactsSearchSchema = z.object({
-  selected: z.string().optional(),
-  owner: z.string().optional(),
+  selected: idSearchParam,
+  owner: idSearchParam,
   segment: z.enum(['clients', 'prospects', 'hot_leads', 'stale']).optional(),
   consent: z.enum(['confirmed', 'opted_out', 'unconfirmed', 'none']).optional(),
   /** Filtro «Oportunidades»: open|won|lost|none o `stage-<id>` (etapa del pipeline). */

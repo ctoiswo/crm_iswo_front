@@ -57,6 +57,7 @@ import {
 } from '@/lib/opportunityApi'
 import api, { formatRailsError } from '@/lib/api'
 import { fetchLandingPageDetail, fetchLandingPagesIndex } from '@/lib/landingPagesApi'
+import { idSearchParam } from '@/lib/searchParams'
 import { tenantHasModule } from '@/lib/tenantModules'
 import {
   countOpportunitiesByOwnership,
@@ -70,14 +71,14 @@ import type { Opportunity, PipelineStage } from '@/types'
 
 const opportunitiesSearchSchema = z.object({
   view: z.enum(['kanban', 'table']).optional().default('kanban'),
-  pipeline: z.string().optional(),
-  stage: z.string().optional(),
-  selected: z.string().optional(),
-  contact: z.string().optional(),
-  landing: z.string().optional(),
+  pipeline: idSearchParam,
+  stage: idSearchParam,
+  selected: idSearchParam,
+  contact: idSearchParam,
+  landing: idSearchParam,
   add: z.coerce.boolean().optional(),
   temperature: z.enum(['cold', 'warm', 'hot']).optional(),
-  owner: z.string().optional(),
+  owner: idSearchParam,
   status: z.string().optional(),
   stale: z.coerce.boolean().optional(),
   ownership: z.enum(['all', 'own', 'network']).optional(),

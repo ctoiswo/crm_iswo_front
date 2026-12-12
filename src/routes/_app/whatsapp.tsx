@@ -23,6 +23,7 @@ import {
   type ConversationRow,
 } from '@/lib/whatsappInboxApi'
 import { toast } from 'sonner'
+import { idSearchParam } from '@/lib/searchParams'
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -30,7 +31,7 @@ import {
 } from '@/lib/notificationSound'
 
 const whatsappSearchSchema = z.object({
-  contact: z.string().optional(),
+  contact: idSearchParam,
   tab: z.enum(['inbox', 'templates', 'campaigns']).optional(),
 })
 

@@ -35,6 +35,11 @@ export interface AiAgentConfig {
   privacyNotice: string
   /** Pedir esa autorización antes de guardar datos, agendar o registrar referidos. */
   consentRequired: boolean
+  /** Bienvenida fija: se envía tal cual (sin IA) al primer mensaje de un contacto nuevo. */
+  welcomeMessage: string
+  welcomeEnabled: boolean
+  /** Responder a la bienvenida con sus datos cuenta como autorización (exige enlace a la política). */
+  welcomeConsent: boolean
   /** Piloto: si hay números (E.164), solo les responde a ellos; vacío = a todos. */
   pilotNumbers: string[]
   openaiConfigured: boolean
@@ -184,6 +189,9 @@ export function mapConfig(d: Record<string, unknown>): AiAgentConfig {
     handoffRules: String(d.handoff_rules ?? ''),
     privacyNotice: String(d.privacy_notice ?? ''),
     consentRequired: d.consent_required !== false,
+    welcomeMessage: String(d.welcome_message ?? ''),
+    welcomeEnabled: d.welcome_enabled === true,
+    welcomeConsent: d.welcome_consent !== false,
     pilotNumbers: Array.isArray(d.pilot_numbers) ? d.pilot_numbers.map(String) : [],
     openaiConfigured: d.openai_configured === true,
     model: String(d.model ?? ''),
@@ -271,6 +279,9 @@ export type AiAgentInput = {
   handoff_rules: string
   privacy_notice: string
   consent_required: boolean
+  welcome_message: string
+  welcome_enabled: boolean
+  welcome_consent: boolean
   pilot_numbers: string[]
   limits: AiLimits
 }
@@ -664,6 +675,9 @@ export const VERSION_FIELD_LABELS: Record<string, string> = {
   handoff_rules: 'Paso a asesor',
   privacy_notice: 'Aviso de autorización',
   consent_required: 'Pedir autorización',
+  welcome_message: 'Mensaje de bienvenida',
+  welcome_enabled: 'Bienvenida activada',
+  welcome_consent: 'Autorización por la bienvenida',
   objections: 'Objeciones aprobadas',
   lead_criteria: 'Criterios de calificación',
   knowledge: 'Responsable y fuentes',

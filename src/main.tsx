@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
 import { bootstrapAuth } from '@/lib/authSession'
 import { safeReturnPath } from '@/lib/authGuards'
+import { parseSearch } from '@/lib/searchParams'
 import { routeTree } from './routeTree.gen'
 import { useAuthStore } from '@/stores/auth'
 import { ThemeProvider } from '@/components/common/ThemeProvider'
@@ -21,6 +22,7 @@ const routerContext = {
 
 const router = createRouter({
   routeTree,
+  parseSearch,
   context: routerContext,
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,

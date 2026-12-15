@@ -65,30 +65,30 @@ export function ConversationList({
   })
 
   return (
-    <div className={cn('flex h-full min-h-0 w-full max-w-[320px] shrink-0 flex-col border-r', className)}>
-      <div className="shrink-0 space-y-3 border-b p-3">
+    <div className={cn('flex h-full min-h-0 w-full shrink-0 flex-col border-r lg:w-[340px] xl:w-[380px]', className)}>
+      <div className="shrink-0 space-y-2 border-b px-3 py-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Buscar conversación..."
-            className="h-8 pl-8 text-sm"
+            placeholder="Buscar un chat"
+            className="h-9 rounded-lg border-0 bg-muted pl-8 text-sm shadow-none"
           />
         </div>
         <Tabs value={scope} onValueChange={(v) => onScopeChange(v as InboxScope)}>
           {/* «Sin asignar» solo para admin/manager: los consultores no ven chats sin dueño (decisión 10/12/2026). */}
-          <TabsList className={cn('grid w-full', canSeeAll ? 'grid-cols-3' : 'grid-cols-2')}>
+          <TabsList className={cn('grid h-8 w-full', canSeeAll ? 'grid-cols-3' : 'grid-cols-2')}>
             <TabsTrigger value="mine" className="text-xs">Mías</TabsTrigger>
             {canSeeAll && <TabsTrigger value="unassigned" className="text-xs">Sin asignar</TabsTrigger>}
             <TabsTrigger value="all" disabled={!canSeeAll} className="text-xs">Todas</TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex gap-1.5" role="group" aria-label="Filtrar por estado de lectura">
+        <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Filtrar por estado de lectura">
           <Button
             size="sm"
             variant={filter === 'all' ? 'secondary' : 'outline'}
-            className="h-7 flex-1 px-2 text-xs"
+            className="h-7 rounded-full px-3 text-xs"
             aria-pressed={filter === 'all'}
             onClick={() => setFilter('all')}
           >
@@ -97,13 +97,13 @@ export function ConversationList({
           <Button
             size="sm"
             variant={unreadOnly ? 'secondary' : 'outline'}
-            className="h-7 flex-1 gap-1.5 px-2 text-xs"
+            className="h-7 gap-1.5 rounded-full px-3 text-xs"
             aria-pressed={unreadOnly}
             onClick={() => setFilter('unread')}
           >
             No leídas
             {unreadTotal > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">
+              <span className="rounded-full bg-[#00a884] px-1.5 text-[10px] leading-4 text-white">
                 {unreadTotal}
               </span>
             )}
@@ -111,7 +111,7 @@ export function ConversationList({
           <Button
             size="sm"
             variant={filter === 'awaiting' ? 'secondary' : 'outline'}
-            className="h-7 flex-1 gap-1.5 px-2 text-xs"
+            className="h-7 gap-1.5 rounded-full px-3 text-xs"
             aria-pressed={filter === 'awaiting'}
             onClick={() => setFilter('awaiting')}
             title="Dijeron «Sí» y todavía nadie del equipo les ha escrito"

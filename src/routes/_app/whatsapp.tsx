@@ -5,7 +5,7 @@ import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tansta
 import { z } from 'zod'
 import { MessageCircle, Bell, BellOff } from 'lucide-react'
 import { AppPageShell } from '@/components/layout/AppPageShell'
-import { PageHeader } from '@/components/layout/PageHeader'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConversationList, type InboxScope } from '@/components/inbox/ConversationList'
@@ -201,37 +201,35 @@ function WhatsappPage() {
   }, [selected?.contactId, selected?.unreadCount, pageVisible, activeTab])
 
   return (
-    <AppPageShell className="h-full min-h-0" contentClassName="flex h-full min-h-0 flex-col gap-2 p-2 sm:gap-4 lg:p-6">
-      <PageHeader
-        title="WhatsApp"
-        description="Bandeja de entrada, plantillas y todo lo relacionado con WhatsApp, en un solo lugar (RFC §6.6)."
+    <AppPageShell className="h-full min-h-0" contentClassName="flex h-full min-h-0 flex-col p-0 sm:p-2 lg:px-4 lg:pb-3 lg:pt-2">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) =>
+          void navigate({ search: { ...search, tab: value as 'inbox' | 'templates' | 'campaigns' } })
+        }
+        className="flex min-h-0 flex-1 flex-col gap-2"
       >
+      {/* Una sola línea (título, pestañas y sonido): el alto queda para la conversación. */}
+      <div className={cn('flex shrink-0 items-center gap-3 px-2 pt-2 sm:px-0 sm:pt-0', selected && activeTab === 'inbox' && 'hidden lg:flex')}>
+        <h1 className="text-lg font-bold tracking-tight sm:text-xl">WhatsApp</h1>
+        <TabsList className={canManageTemplates ? '' : 'hidden'}>
+          <TabsTrigger value="inbox">Bandeja de entrada</TabsTrigger>
+          {canManageTemplates && <TabsTrigger value="templates">Plantillas</TabsTrigger>}
+          {canManageTemplates && <TabsTrigger value="campaigns">Campañas</TabsTrigger>}
+        </TabsList>
         <Button
           size="sm"
           variant="outline"
-          className="gap-1.5"
+          className="ml-auto gap-1.5"
           onClick={toggleSound}
           title={soundEnabled ? 'Desactivar sonido de mensaje nuevo' : 'Activar sonido de mensaje nuevo'}
         >
           {soundEnabled ? <Bell className="size-3.5" /> : <BellOff className="size-3.5" />}
           <span className="hidden sm:inline">{soundEnabled ? 'Sonido activado' : 'Sonido desactivado'}</span>
         </Button>
-      </PageHeader>
+      </div>
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) =>
-          void navigate({ search: { ...search, tab: value as 'inbox' | 'templates' | 'campaigns' } })
-        }
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        <TabsList className={canManageTemplates ? '' : 'hidden'}>
-          <TabsTrigger value="inbox">Bandeja de entrada</TabsTrigger>
-          {canManageTemplates && <TabsTrigger value="templates">Plantillas</TabsTrigger>}
-          {canManageTemplates && <TabsTrigger value="campaigns">Campañas</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="inbox" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="inbox" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 overflow-hidden border-0 sm:rounded-lg sm:border">
             <ConversationList
               conversations={conversations}
@@ -251,9 +249,10 @@ function WhatsappPage() {
               className={selected ? 'hidden lg:flex' : 'flex'}
             />
 
-            <div className={`min-h-0 flex-1 flex-col p-0 sm:p-3 lg:flex ${selected ? 'flex' : 'hidden'}`}>
+            <div className={`min-h-0 min-w-0 flex-1 flex-col lg:flex ${selected ? 'flex' : 'hidden'}`}>
               {selected ? (
                 <WhatsAppThread
+                  className="sm:rounded-none sm:border-0"
                   contactId={selected.contactId}
                   contactName={selected.contactName ?? 'Sin nombre'}
                   contactPhone={selected.contactPhone ?? ''}

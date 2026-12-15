@@ -103,7 +103,7 @@ export function ConversationList({
           >
             No leídas
             {unreadTotal > 0 && (
-              <span className="rounded-full bg-[#00a884] px-1.5 text-[10px] leading-4 text-white">
+              <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">
                 {unreadTotal}
               </span>
             )}

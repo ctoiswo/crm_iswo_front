@@ -52,7 +52,7 @@ export function ConversationListItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p className={cn('truncate text-[15px] text-foreground', unread ? 'font-semibold' : 'font-medium')}>{name}</p>
-          <span className={cn('shrink-0 text-xs', unread ? 'font-semibold text-[#00a884]' : 'text-muted-foreground')}>
+          <span className={cn('shrink-0 text-xs', unread ? 'font-semibold text-primary' : 'text-muted-foreground')}>
             {formatRelativeTime(conversation.lastMessageAt)}
           </span>
         </div>
@@ -61,7 +61,7 @@ export function ConversationListItem({
             {preview || 'Sin mensajes'}
           </p>
           {unread ? (
-            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#00a884] px-1.5 text-[11px] font-semibold text-white">
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
               {conversation.unreadCount}
             </span>
           ) : (

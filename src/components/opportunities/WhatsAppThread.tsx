@@ -249,7 +249,7 @@ function Linkified({ text }: { text: string }) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="break-all text-[#027eb5] hover:underline dark:text-[#53bdeb]"
+              className="break-all text-primary underline-offset-2 hover:underline"
             >
               {href}
             </a>
@@ -553,7 +553,7 @@ export function WhatsAppThread({
       case 'delivered':
         return <CheckCheck className="size-3.5" aria-label="Entregado" />
       case 'read':
-        return <CheckCheck className="size-3.5 text-[#53bdeb]" aria-label="Leído" />
+        return <CheckCheck className="size-3.5 text-primary" aria-label="Leído" />
       case 'failed':
         return <AlertCircle className="size-3 text-destructive" aria-label="No se envió" />
       default:
@@ -701,7 +701,7 @@ export function WhatsAppThread({
 
       <div
         ref={viewportRef}
-        className="min-h-0 flex-1 overflow-y-auto bg-[#efeae2] px-3 py-2 dark:bg-[#0b141a] sm:px-[5%]"
+        className="min-h-0 flex-1 overflow-y-auto bg-muted/40 px-3 py-2 dark:bg-card/30 sm:px-[5%]"
         style={WALLPAPER_STYLE}
       >
         {isLoading ? (
@@ -720,7 +720,7 @@ export function WhatsAppThread({
             // Como en WhatsApp: la «colita» solo en el primero de varios seguidos del mismo lado.
             const firstOfGroup = showDate || prev.isOutgoing !== msg.isOutgoing
             const meta = (
-              <span className="relative top-1 float-right ml-2.5 mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-[#667781] dark:text-white/60">
+              <span className="relative top-1 float-right ml-2.5 mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-muted-foreground">
                 {msg.isOutgoing && msg.automated && (
                   <span className="flex items-center gap-0.5" title="Enviado automáticamente">
                     <Bot className="size-3" />
@@ -736,7 +736,7 @@ export function WhatsAppThread({
               <div key={msg.id}>
                 {showDate && (
                   <div className="my-3 flex justify-center">
-                    <span className="rounded-lg bg-white px-3 py-1 text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]">
+                    <span className="rounded-lg bg-card px-3 py-1 text-xs text-muted-foreground shadow-sm">
                       {dayLabel(date)}
                     </span>
                   </div>
@@ -746,8 +746,8 @@ export function WhatsAppThread({
                     className={cn(
                       'group max-w-[85%] rounded-lg px-2.5 py-1.5 text-[14.2px] leading-[1.38] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] sm:max-w-[65%]',
                       msg.isOutgoing
-                        ? 'bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
-                        : 'bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
+                        ? 'bg-primary/20 text-foreground dark:bg-primary/25'
+                        : 'border border-border/60 bg-card text-foreground',
                       firstOfGroup && (msg.isOutgoing ? 'rounded-tr-none' : 'rounded-tl-none'),
                     )}
                   >
@@ -882,7 +882,7 @@ export function WhatsAppThread({
           <Button
             size="icon"
             type="button"
-            className="size-10 shrink-0 rounded-full bg-[#00a884] text-white hover:bg-[#008f72]"
+            className="size-10 shrink-0 rounded-full"
             disabled={!canSend || !draft.trim()}
             onClick={handleSend}
             aria-label="Enviar mensaje"

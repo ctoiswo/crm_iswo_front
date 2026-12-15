@@ -323,7 +323,7 @@ function ConfigForm({ config, canEdit }: { config: AiAgentConfig; canEdit: boole
         <div className="grid gap-4 rounded-md border p-3 sm:grid-cols-2">
           <Field
             label="Tope por conversación (tokens en 24 h)"
-            hint="Unos 1.500 tokens por mensaje: 60.000 ≈ 40 mensajes. Al llegar, el chat pasa a un asesor. 0 = sin tope."
+            hint="Cada respuesta usa unos 5.000–8.000 tokens (más si consulta la agenda): 200.000 ≈ 30 respuestas. Al llegar, el chat pasa a un asesor y queda en pausa. 0 = sin tope."
           >
             <Input
               type="number"

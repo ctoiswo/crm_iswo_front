@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/auth'
-import { Send, Phone, Video, Trash2, Check, CheckCheck, AlertCircle, MessageSquareText, FileText, Download, ArrowLeft, ChevronDown, Bot, BotOff, X, Minus } from 'lucide-react'
+import { Send, Trash2, Check, CheckCheck, AlertCircle, MessageSquareText, FileText, Download, ArrowLeft, Bot, BotOff, X, Minus, Plus, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { format } from 'date-fns'
+import { differenceInCalendarDays, format, isToday, isYesterday } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn, normalizePhoneForWhatsAppDial } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -106,6 +106,8 @@ function AiRating({
   })
 
   if (!canRate && !run.rating) return null
+  // Sin calificar: aparece al pasar el mouse por la burbuja (en pantallas táctiles, siempre).
+  const quiet = !run.rating && !pending
 
   const choose = (rating: AiRunRating) => {
     if (run.rating === rating) return mutation.mutate({ rating: null })
@@ -117,7 +119,12 @@ function AiRating({
   }
 
   return (
-    <div className="mt-1.5 border-t border-border/50 pt-1.5">
+    <div
+      className={cn(
+        'mt-1.5 border-t border-black/10 pt-1.5 dark:border-white/10',
+        quiet && 'hidden group-focus-within:block group-hover:block [@media(hover:none)]:block',
+      )}
+    >
       <div className="flex flex-wrap items-center justify-end gap-1">
         <span className="mr-1 text-[10px] text-muted-foreground">
           {run.rating ? `Calificada: ${RATING_LABELS[run.rating].toLowerCase()}` : '¿Respuesta correcta?'}
@@ -136,7 +143,7 @@ function AiRating({
                 disabled={mutation.isPending}
                 onClick={() => choose(rating)}
                 className={cn(
-                  'flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted',
+                  'flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-black/10 dark:hover:bg-white/10',
                   selected && active
                 )}
               >
@@ -226,6 +233,58 @@ function inferMediaKind(url: string): MediaKind {
   return 'file'
 }
 
+const URL_RE = /(https?:\/\/[^\s]+)/g
+
+/** Texto del mensaje con los enlaces clicables (como en WhatsApp). */
+function Linkified({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(URL_RE).map((part, i) => {
+        if (i % 2 === 0) return part
+        // Un punto o paréntesis al final suele ser de la frase, no del enlace.
+        const [, href, trailing] = part.match(/^(.*?)([.,;:!?)]*)$/) ?? [part, part, '']
+        return (
+          <span key={i}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all text-[#027eb5] hover:underline dark:text-[#53bdeb]"
+            >
+              {href}
+            </a>
+            {trailing}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+/** Separador de día: «Hoy», «Ayer», el día de la semana o la fecha. */
+function dayLabel(date: Date): string {
+  if (isToday(date)) return 'Hoy'
+  if (isYesterday(date)) return 'Ayer'
+  if (differenceInCalendarDays(new Date(), date) < 7) {
+    const day = format(date, 'EEEE', { locale: es })
+    return day.charAt(0).toUpperCase() + day.slice(1)
+  }
+  return format(date, "d 'de' MMMM yyyy", { locale: es })
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?'
+}
+
+/** Fondo del chat: puntos suaves sobre el color de WhatsApp (claro y oscuro). */
+const WALLPAPER_STYLE = {
+  backgroundImage:
+    'radial-gradient(rgba(127,127,127,0.10) 1px, transparent 1px), radial-gradient(rgba(127,127,127,0.07) 1px, transparent 1px)',
+  backgroundSize: '22px 22px, 34px 34px',
+  backgroundPosition: '0 0, 11px 17px',
+}
+
 function MediaPreview({ url }: { url: string }) {
   const kind = inferMediaKind(url)
 
@@ -287,6 +346,8 @@ interface WhatsAppThreadProps {
   assistantActive?: boolean
   /** Piloto activo y este número no está en la lista: el asistente no le responde. */
   assistantExcluded?: boolean
+  /** Clases extra del contenedor (p. ej. sin borde dentro de la bandeja). */
+  className?: string
 }
 
 export function WhatsAppThread({
@@ -304,6 +365,7 @@ export function WhatsAppThread({
   onToggleAutomation,
   assistantActive = false,
   assistantExcluded = false,
+  className,
 }: WhatsAppThreadProps) {
   const queryClient = useQueryClient()
   const canManageIntegrations = useAuthStore((s) => s.isAdmin() || s.isManager())
@@ -334,11 +396,14 @@ export function WhatsAppThread({
   }, [messages])
   const serviceWindowOpen = !!lastInboundAt && Date.now() - new Date(lastInboundAt).getTime() < SERVICE_WINDOW_MS
 
-  // Colapsado por defecto salvo que haga falta de entrada (fuera de la
-  // ventana de 24h, sin plantilla no se puede escribir nada) — libera
-  // bastante alto de pantalla en mobile, donde ya cuesta ver la
-  // conversación. Una vez que el usuario lo toca, queda como lo dejó.
-  const [templatePanelOpen, setTemplatePanelOpen] = useState(() => !serviceWindowOpen)
+  // Plantillas: se abren con el «+» junto al campo de texto. Solo se abren
+  // solas si hacen falta (fuera de la ventana de 24h, sin plantilla no se
+  // puede escribir), y únicamente cuando el hilo ya cargó: antes de cargar no
+  // hay mensajes y parecería que la ventana está cerrada. Lo que elija el
+  // usuario se respeta hasta cambiar de conversación.
+  const [templateChoice, setTemplateChoice] = useState<boolean | null>(null)
+  useEffect(() => setTemplateChoice(null), [contactId, opportunityId])
+  const templatePanelOpen = templateChoice ?? (!isLoading && !serviceWindowOpen)
 
   const [templateId, setTemplateId] = useState('')
   const [templateVars, setTemplateVars] = useState<string[]>([])
@@ -482,23 +547,25 @@ export function WhatsAppThread({
   const getStatusIcon = (status: ThreadMessage['status'], outgoing: boolean) => {
     if (!outgoing) return null
     switch (status) {
-      case 'sent':
-      case 'queued':
       case 'pending':
-        return <Check className="h-3 w-3 text-muted-foreground" />
+      case 'queued':
+        return <Clock className="size-3" aria-label="Enviando" />
       case 'delivered':
-        return <CheckCheck className="h-3 w-3 text-muted-foreground" />
+        return <CheckCheck className="size-3.5" aria-label="Entregado" />
       case 'read':
-        return <CheckCheck className="h-3 w-3 text-primary" />
+        return <CheckCheck className="size-3.5 text-[#53bdeb]" aria-label="Leído" />
       case 'failed':
-        return <span className="text-[10px] text-destructive">!</span>
+        return <AlertCircle className="size-3 text-destructive" aria-label="No se envió" />
       default:
-        return <Check className="h-3 w-3 text-muted-foreground" />
+        return <Check className="size-3.5" aria-label="Enviado" />
     }
   }
 
+  const headerAction =
+    'h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10'
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-0 sm:rounded-lg sm:border">
+    <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden border-0 sm:rounded-lg sm:border', className)}>
       {authIssueMessage && (
         <div className="shrink-0 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <div className="flex gap-2">
@@ -526,13 +593,13 @@ export function WhatsAppThread({
           </div>
         </div>
       )}
-      <div className="flex shrink-0 items-center justify-between px-4 py-3 bg-primary text-primary-foreground">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted px-2 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-3">
           {onBack && (
             <Button
               variant="ghost"
               size="icon"
-              className="-ml-2 shrink-0 text-primary-foreground hover:bg-primary-foreground/15 lg:hidden"
+              className="shrink-0 lg:hidden"
               type="button"
               onClick={onBack}
               aria-label="Volver a conversaciones"
@@ -540,17 +607,23 @@ export function WhatsAppThread({
               <ArrowLeft className="h-5 w-5" />
             </Button>
           )}
+          <div
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary"
+          >
+            {initials(contactName)}
+          </div>
           <div className="min-w-0">
-            <p className="font-medium truncate">{contactName}</p>
-            <p className="text-xs text-primary-foreground/80 truncate">
+            <p className="truncate font-semibold leading-tight text-foreground">{contactName}</p>
+            <p className="truncate text-xs text-muted-foreground">
               {contactPhone.trim() ? contactPhone : 'Sin teléfono en contacto'}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
           {onToggleAutomation && !assistantActive && (
             <span
-              className="hidden items-center gap-1.5 text-xs text-primary-foreground/70 sm:flex"
+              className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"
               title="El asistente IA está apagado para toda la empresa (Ajustes → Asistente IA)."
             >
               <BotOff className="h-4 w-4" />
@@ -559,7 +632,7 @@ export function WhatsAppThread({
           )}
           {onToggleAutomation && assistantActive && assistantExcluded && (
             <span
-              className="hidden items-center gap-1.5 text-xs text-primary-foreground/70 sm:flex"
+              className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"
               title="El asistente solo responde a los números del piloto (Ajustes → Asistente IA). Este chat lo atiende tu equipo."
             >
               <BotOff className="h-4 w-4" />
@@ -570,7 +643,12 @@ export function WhatsAppThread({
             <Button
               variant="ghost"
               size="sm"
-              className="gap-1.5 text-primary-foreground hover:bg-primary-foreground/15"
+              className={cn(
+                headerAction,
+                automationPaused
+                  ? 'bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:text-amber-300'
+                  : 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300',
+              )}
               type="button"
               onClick={onToggleAutomation}
               title={
@@ -580,25 +658,20 @@ export function WhatsAppThread({
               }
             >
               {automationPaused ? <BotOff className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-              <span className="hidden text-xs sm:inline">{automationPaused ? 'Asistente en pausa' : 'Asistente activo'}</span>
+              <span className="hidden sm:inline">{automationPaused ? 'Asistente en pausa' : 'Asistente activo'}</span>
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary-foreground/15" type="button">
-            <Video className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary-foreground/15" type="button">
-            <Phone className="h-5 w-5" />
-          </Button>
           {canDelete && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-primary-foreground hover:bg-destructive/80 hover:text-white"
+                  className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   type="button"
                   disabled={clearMutation.isPending || messages.length === 0}
                   title="Eliminar conversación"
+                  aria-label="Eliminar conversación"
                 >
                   <Trash2 className="h-5 w-5" />
                 </Button>
@@ -628,81 +701,90 @@ export function WhatsAppThread({
 
       <div
         ref={viewportRef}
-        className="min-h-0 flex-1 overflow-y-auto border-x border-border/50 bg-muted/40 p-4 dark:bg-card/30"
+        className="min-h-0 flex-1 overflow-y-auto bg-[#efeae2] px-3 py-2 dark:bg-[#0b141a] sm:px-[5%]"
+        style={WALLPAPER_STYLE}
       >
-        <div className="space-y-2">
-          {isLoading ? (
-            <div className="space-y-3 py-2">
-              <Skeleton className="h-10 w-2/3 rounded-lg" />
-              <Skeleton className="ml-auto h-10 w-1/2 rounded-lg" />
-              <Skeleton className="h-14 w-3/4 rounded-lg" />
-            </div>
-          ) : messages.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground py-8">No hay mensajes aún</p>
-          ) : (
-            messages.map((msg, index) => {
-              const showDate =
-                index === 0 ||
-                format(new Date(msg.timestamp), 'yyyy-MM-dd') !==
-                  format(new Date(messages[index - 1].timestamp), 'yyyy-MM-dd')
+        {isLoading ? (
+          <div className="space-y-3 py-2">
+            <Skeleton className="h-10 w-2/3 rounded-lg" />
+            <Skeleton className="ml-auto h-10 w-1/2 rounded-lg" />
+            <Skeleton className="h-14 w-3/4 rounded-lg" />
+          </div>
+        ) : messages.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">No hay mensajes aún</p>
+        ) : (
+          messages.map((msg, index) => {
+            const date = new Date(msg.timestamp)
+            const prev = messages[index - 1]
+            const showDate = !prev || format(date, 'yyyy-MM-dd') !== format(new Date(prev.timestamp), 'yyyy-MM-dd')
+            // Como en WhatsApp: la «colita» solo en el primero de varios seguidos del mismo lado.
+            const firstOfGroup = showDate || prev.isOutgoing !== msg.isOutgoing
+            const meta = (
+              <span className="relative top-1 float-right ml-2.5 mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-[#667781] dark:text-white/60">
+                {msg.isOutgoing && msg.automated && (
+                  <span className="flex items-center gap-0.5" title="Enviado automáticamente">
+                    <Bot className="size-3" />
+                    IA ·
+                  </span>
+                )}
+                {format(date, 'HH:mm')}
+                {getStatusIcon(msg.status, msg.isOutgoing)}
+              </span>
+            )
 
-              return (
-                <div key={msg.id}>
-                  {showDate && (
-                    <div className="flex justify-center my-4">
-                      <span className="rounded-full bg-card/90 px-3 py-1 text-xs text-muted-foreground shadow-sm">
-                        {format(new Date(msg.timestamp), 'dd MMMM yyyy', { locale: es })}
-                      </span>
-                    </div>
-                  )}
-                  <div className={cn('flex', msg.isOutgoing ? 'justify-end' : 'justify-start')}>
-                    <div
-                      className={cn(
-                        'max-w-[80%] px-3 py-2 rounded-lg shadow-sm',
-                        msg.isOutgoing
-                          ? 'rounded-br-none bg-primary/20 text-foreground dark:bg-primary/25'
-                          : 'rounded-bl-none border border-border/60 bg-card text-foreground'
-                      )}
-                    >
+            return (
+              <div key={msg.id}>
+                {showDate && (
+                  <div className="my-3 flex justify-center">
+                    <span className="rounded-lg bg-white px-3 py-1 text-xs text-[#54656f] shadow-sm dark:bg-[#182229] dark:text-[#8696a0]">
+                      {dayLabel(date)}
+                    </span>
+                  </div>
+                )}
+                <div className={cn('flex', msg.isOutgoing ? 'justify-end' : 'justify-start', firstOfGroup ? 'mt-2' : 'mt-0.5')}>
+                  <div
+                    className={cn(
+                      'group max-w-[85%] rounded-lg px-2.5 py-1.5 text-[14.2px] leading-[1.38] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] sm:max-w-[65%]',
+                      msg.isOutgoing
+                        ? 'bg-[#d9fdd3] text-[#111b21] dark:bg-[#005c4b] dark:text-[#e9edef]'
+                        : 'bg-white text-[#111b21] dark:bg-[#202c33] dark:text-[#e9edef]',
+                      firstOfGroup && (msg.isOutgoing ? 'rounded-tr-none' : 'rounded-tl-none'),
+                    )}
+                  >
                     {msg.mediaUrl && <MediaPreview url={msg.mediaUrl} />}
                     {msg.content ? (
-                      <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
-                    ) : msg.templateName ? (
-                      <p className="flex items-center gap-1.5 text-sm italic text-muted-foreground">
-                        <MessageSquareText className="size-3.5 shrink-0" />
-                        Plantilla: {msg.templateName}
-                        {msg.templateParams && msg.templateParams.length > 0
-                          ? ` (${msg.templateParams.join(', ')})`
-                          : ''}
+                      <p className="whitespace-pre-wrap break-words">
+                        <Linkified text={msg.content} />
+                        {meta}
                       </p>
-                    ) : null}
+                    ) : (
+                      <>
+                        {msg.templateName && (
+                          <p className="flex items-center gap-1.5 italic opacity-80">
+                            <MessageSquareText className="size-3.5 shrink-0" />
+                            Plantilla: {msg.templateName}
+                            {msg.templateParams && msg.templateParams.length > 0
+                              ? ` (${msg.templateParams.join(', ')})`
+                              : ''}
+                          </p>
+                        )}
+                        <div className="flow-root">{meta}</div>
+                      </>
+                    )}
                     {msg.isOutgoing && msg.status === 'failed' && msg.errorMessage ? (
-                      <p className="text-[11px] text-destructive mt-1 break-words" title={msg.errorMessage}>
+                      <p className="mt-1 break-words text-[11px] text-red-700 dark:text-red-300" title={msg.errorMessage}>
                         {msg.errorMessage}
                       </p>
                     ) : null}
-                    <div className="flex items-center justify-end gap-1 mt-1">
-                        {msg.isOutgoing && msg.automated && (
-                          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground" title="Enviado automáticamente">
-                            <Bot className="size-3" />
-                            IA ·
-                          </span>
-                        )}
-                        <span className="text-[10px] text-muted-foreground">
-                          {format(new Date(msg.timestamp), 'HH:mm')}
-                        </span>
-                        {getStatusIcon(msg.status, msg.isOutgoing)}
-                      </div>
-                      {msg.aiRun && (
-                        <AiRating run={msg.aiRun} canRate={canRateAi} messagesKey={messagesKey} />
-                      )}
-                    </div>
+                    {msg.aiRun && (
+                      <AiRating run={msg.aiRun} canRate={canRateAi} messagesKey={messagesKey} />
+                    )}
                   </div>
                 </div>
-              )
-            })
-          )}
-        </div>
+              </div>
+            )
+          })
+        )}
       </div>
 
       {canSendProp && !contactPhone.trim() && (
@@ -721,29 +803,17 @@ export function WhatsAppThread({
         </div>
       )}
 
-      {canSendProp && templates.length > 0 && (
-        <div className="shrink-0 border-t border-border/60 bg-muted/30">
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 px-3 py-2 text-left"
-            onClick={() => setTemplatePanelOpen((v) => !v)}
-            aria-expanded={templatePanelOpen}
-          >
-            <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
-              {serviceWindowOpen ? 'Enviar plantilla' : 'Iniciar con plantilla (fuera de ventana 24h)'}
-            </span>
-            <ChevronDown
-              className={cn(
-                'size-3.5 shrink-0 text-muted-foreground transition-transform',
-                templatePanelOpen && 'rotate-180',
-              )}
-            />
-          </button>
-          {templatePanelOpen && (
-          <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
+      {canSendProp && templates.length > 0 && templatePanelOpen && (
+        <div className="shrink-0 space-y-2 border-t bg-muted px-3 py-2">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <MessageSquareText className="size-3.5 shrink-0" />
+            {serviceWindowOpen
+              ? 'Enviar plantilla'
+              : 'Pasaron más de 24 h desde su último mensaje: inicia con una plantilla'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={templateId} onValueChange={handleSelectTemplate}>
-              <SelectTrigger className="h-8 flex-1 min-w-[160px] text-xs">
+              <SelectTrigger className="h-8 min-w-[160px] flex-1 bg-background text-xs">
                 <SelectValue placeholder="Elegir plantilla…" />
               </SelectTrigger>
               <SelectContent>
@@ -762,7 +832,7 @@ export function WhatsAppThread({
                   setTemplateVars((vars) => vars.map((v, idx) => (idx === i ? e.target.value : v)))
                 }
                 placeholder={label}
-                className="h-8 flex-1 min-w-[120px] text-xs"
+                className="h-8 min-w-[120px] flex-1 bg-background text-xs"
               />
             ))}
             <Button
@@ -775,19 +845,32 @@ export function WhatsAppThread({
               {sendTemplateMutation.isPending ? 'Enviando…' : 'Enviar plantilla'}
             </Button>
           </div>
-          )}
         </div>
       )}
 
       {canSendProp && (
-        <div className="flex shrink-0 items-center gap-2 border-t bg-muted/50 p-3">
+        <div className="flex shrink-0 items-center gap-1.5 border-t bg-muted px-2 py-2 sm:gap-2 sm:px-3">
+          {templates.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              className="shrink-0 rounded-full text-muted-foreground"
+              onClick={() => setTemplateChoice(!templatePanelOpen)}
+              aria-expanded={templatePanelOpen}
+              aria-label="Plantillas"
+              title="Plantillas"
+            >
+              <Plus className={cn('size-6 transition-transform', templatePanelOpen && 'rotate-45')} />
+            </Button>
+          )}
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={
-              canSend ? 'Escribe un mensaje…' : 'Indica un número válido arriba o en el contacto'
+              canSend ? 'Escribe un mensaje' : 'Indica un número válido arriba o en el contacto'
             }
-            className="flex-1"
+            className="h-10 flex-1 rounded-lg border-0 bg-background shadow-none focus-visible:ring-1"
             disabled={!canSend}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -799,8 +882,10 @@ export function WhatsAppThread({
           <Button
             size="icon"
             type="button"
+            className="size-10 shrink-0 rounded-full bg-[#00a884] text-white hover:bg-[#008f72]"
             disabled={!canSend || !draft.trim()}
             onClick={handleSend}
+            aria-label="Enviar mensaje"
           >
             <Send className="h-4 w-4" />
           </Button>

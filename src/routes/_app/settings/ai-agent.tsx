@@ -31,6 +31,7 @@ import { formatRailsError } from '@/lib/api'
 import { cn, formatDate, formatRelativeTime } from '@/lib/utils'
 import { useUserRole } from '@/stores/auth'
 import { AgendaSettings, RemindersSettings, UpcomingAppointments } from '@/components/ai-agent/AgendaSettings'
+import { AssistantConnectionsCard } from '@/components/ai-agent/AssistantConnectionsCard'
 import { EvalsCard } from '@/components/ai-agent/EvalsCard'
 import { KnowledgeCard } from '@/components/ai-agent/KnowledgeCard'
 import { RegressionCaseDialog } from '@/components/ai-agent/RegressionCaseDialog'
@@ -95,7 +96,7 @@ function AiAgentSettingsPage() {
       <div>
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <Bot className="size-5" />
-          Asistente IA de WhatsApp
+          Asistente IA ISWO - WhatsApp
         </h2>
         <p className="text-sm text-muted-foreground">
           Responde por WhatsApp con la información de tu negocio, califica a cada lead y le pasa la conversación a un
@@ -106,6 +107,8 @@ function AiAgentSettingsPage() {
       {isLoading || !config ? (
         <Skeleton className="h-96 w-full rounded-lg" />
       ) : (
+        <>
+        <AssistantConnectionsCard config={config} />
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0 space-y-6">
             <ConfigForm config={config} canEdit={canEdit} />
@@ -127,6 +130,7 @@ function AiAgentSettingsPage() {
             <VersionsCard />
           </div>
         </div>
+        </>
       )}
     </div>
   )

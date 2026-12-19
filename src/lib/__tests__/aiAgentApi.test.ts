@@ -12,6 +12,19 @@ describe('mapConfig', () => {
     expect(c.defaults.sales_process).toBe('Etapas y siguiente paso')
   })
 
+  it('lee el ID de cliente de Google, la última prueba de agenda y el estado de WhatsApp', () => {
+    const c = mapConfig({
+      service_account_client_id: '104583926571839201746',
+      calendar_check: { ok: true, meet_enabled: true, meet_ok: false, error: null, checked_at: '2026-12-19T15:00:00Z' },
+      whatsapp: { connected: true, number: '+573000000000', checked_at: null },
+    })
+    expect(c.serviceAccountClientId).toBe('104583926571839201746')
+    expect(c.calendarCheck).toEqual({ ok: true, meetEnabled: true, meetOk: false, error: null, checkedAt: '2026-12-19T15:00:00Z' })
+    expect(c.whatsapp).toEqual({ connected: true, number: '+573000000000', checkedAt: null })
+    expect(mapConfig({}).calendarCheck).toBeNull()
+    expect(mapConfig({}).whatsapp.connected).toBe(false)
+  })
+
   it('sin proceso comercial (API anterior) queda vacío', () => {
     expect(mapConfig({}).salesProcess).toBe('')
     expect(mapConfig({}).objections).toEqual([])

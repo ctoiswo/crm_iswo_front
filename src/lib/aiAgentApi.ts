@@ -73,6 +73,26 @@ export interface AiAgentConfig {
   googleConfigured: boolean
   /** Correo con el que se comparte el calendario de Google. */
   serviceAccountEmail: string | null
+  /** ID de cliente de la cuenta de servicio: se autoriza en Google Workspace para el Meet por cita. */
+  serviceAccountClientId: string | null
+  /** Resultado de la última «Probar conexión» de la agenda (null = sin probar desde el último cambio). */
+  calendarCheck: AiCalendarCheck | null
+  /** Estado de WhatsApp (solo lectura; se configura en Integraciones). */
+  whatsapp: AiWhatsappStatus
+}
+
+export interface AiCalendarCheck {
+  ok: boolean
+  meetEnabled: boolean
+  meetOk: boolean
+  error: string | null
+  checkedAt: string | null
+}
+
+export interface AiWhatsappStatus {
+  connected: boolean
+  number: string | null
+  checkedAt: string | null
 }
 
 export type KnowledgeSection = 'business_info' | 'faq' | 'sales_process'
@@ -257,6 +277,26 @@ export function mapConfig(d: Record<string, unknown>): AiAgentConfig {
     calendarActive: d.calendar_active === true,
     googleConfigured: d.google_configured === true,
     serviceAccountEmail: d.service_account_email != null ? String(d.service_account_email) : null,
+    serviceAccountClientId: d.service_account_client_id != null ? String(d.service_account_client_id) : null,
+    calendarCheck: (() => {
+      const c = d.calendar_check as Record<string, unknown> | null | undefined
+      if (!c) return null
+      return {
+        ok: c.ok === true,
+        meetEnabled: c.meet_enabled === true,
+        meetOk: c.meet_ok === true,
+        error: c.error != null ? String(c.error) : null,
+        checkedAt: c.checked_at != null ? String(c.checked_at) : null,
+      }
+    })(),
+    whatsapp: (() => {
+      const w = (d.whatsapp ?? {}) as Record<string, unknown>
+      return {
+        connected: w.connected === true,
+        number: w.number != null ? String(w.number) : null,
+        checkedAt: w.checked_at != null ? String(w.checked_at) : null,
+      }
+    })(),
   }
 }
 

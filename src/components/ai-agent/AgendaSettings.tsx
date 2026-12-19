@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, BellRing, CalendarCheck, CalendarDays, Copy, UserCheck, UserX, X } from 'lucide-react'
+import { AlertTriangle, BellRing, CalendarCheck, CalendarDays, Copy, ExternalLink, UserCheck, UserX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -39,6 +39,10 @@ const DAYS = [
 
 const DURATIONS = [15, 30, 45, 50, 60, 90, 120]
 
+/** Google Workspace → Seguridad → Delegación de todo el dominio. */
+const WORKSPACE_DELEGATION_URL = 'https://admin.google.com/ac/owl/domainwidedelegation'
+const MEET_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
+
 /**
  * Agenda del asistente (fase 2): Google Calendar compartido con la cuenta de
  * servicio del CRM, horario de atención y duración de las reuniones.
@@ -62,9 +66,15 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
     onError: (err) => toast.error(formatRailsError(err, 'No se pudo guardar la agenda')),
   })
 
+  // La prueba queda guardada en el servidor: refresca el panel de conexiones.
+  const refreshConfig = () => queryClient.invalidateQueries({ queryKey: aiAgentQueryKeys.config() })
   const testMutation = useMutation({
     mutationFn: testCalendar,
-    onError: (err) => toast.error(formatRailsError(err, 'No se pudo conectar con Google Calendar')),
+    onSuccess: () => void refreshConfig(),
+    onError: (err) => {
+      toast.error(formatRailsError(err, 'No se pudo conectar con Google Calendar'))
+      void refreshConfig()
+    },
   })
 
   const copy = (text: string) => {
@@ -73,7 +83,7 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
   }
 
   return (
-    <Card>
+    <Card id="agenda" className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <CalendarDays className="size-4" />
@@ -123,7 +133,12 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
             placeholder="agenda@iswo.com.co (o el ID de «Integrar el calendario»)"
             disabled={!canEdit}
           />
+          <p className="text-xs text-muted-foreground">Para el calendario principal es tu mismo correo.</p>
         </div>
+
+        {config.googleConfigured && meetPerAppointment && config.serviceAccountClientId && (
+          <MeetDelegationStep clientId={config.serviceAccountClientId} onCopy={copy} />
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -280,7 +295,8 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
                 <p className="mt-2 flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-200">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    Las citas se crean, pero sin enlace de Meet propio (se enviará el lugar o enlace de respaldo).{' '}
+                    La agenda funciona, pero <b>falta autorizar el Meet</b> en Google Workspace
+                    {config.serviceAccountClientId ? ' (paso 3)' : ''}. Mientras tanto se usa el enlace de respaldo.{' '}
                     {testMutation.data.meetError}
                   </span>
                 </p>
@@ -289,6 +305,62 @@ export function AgendaSettings({ config, canEdit }: { config: AiAgentConfig; can
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * Paso 3: Meet propio por cita. Google no deja que la cuenta de servicio cree
+ * reuniones de Meet sola; el administrador de Google Workspace de la empresa
+ * autoriza su ID de cliente (delegación de todo el dominio) una sola vez.
+ */
+function MeetDelegationStep({ clientId, onCopy }: { clientId: string; onCopy: (text: string) => void }) {
+  const copyRow = (value: string, label: string) => (
+    <div className="flex items-center gap-2">
+      <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1 text-xs">{value}</code>
+      <Button variant="ghost" size="icon" className="size-7" onClick={() => onCopy(value)} aria-label={label}>
+        <Copy className="size-3.5" />
+      </Button>
+    </div>
+  )
+
+  return (
+    <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+      <p className="font-medium">
+        3. Meet propio para cada cita{' '}
+        <span className="font-normal text-muted-foreground">(solo si tu empresa usa Google Workspace)</span>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Lo hace una sola vez el administrador de Google Workspace de tu empresa:
+      </p>
+      <ol className="list-decimal space-y-1.5 pl-5 text-xs text-muted-foreground">
+        <li>
+          Abre{' '}
+          <a
+            href={WORKSPACE_DELEGATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+          >
+            Consola de administración → Seguridad → Delegación de todo el dominio
+            <ExternalLink className="size-3" />
+          </a>
+        </li>
+        <li>
+          Toca <b>«Agregar nuevo»</b>.
+        </li>
+        <li>
+          En «ID de cliente» pega:
+          {copyRow(clientId, 'Copiar ID de cliente')}
+        </li>
+        <li>
+          En «Permisos de OAuth» pega:
+          {copyRow(MEET_SCOPE, 'Copiar permiso')}
+        </li>
+        <li>
+          Toca <b>«Autorizar»</b> y vuelve aquí a «Probar conexión».
+        </li>
+      </ol>
+    </div>
   )
 }
 

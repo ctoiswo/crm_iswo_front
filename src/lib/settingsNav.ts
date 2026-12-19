@@ -194,7 +194,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
     href: '/settings/ai-agent',
     label: 'Asistente IA',
-    title: 'Asistente IA de WhatsApp',
+    title: 'Asistente IA ISWO - WhatsApp',
     description: 'Responde, califica y pasa al asesor por WhatsApp',
     icon: Bot,
     roles: ['admin', 'manager'],
